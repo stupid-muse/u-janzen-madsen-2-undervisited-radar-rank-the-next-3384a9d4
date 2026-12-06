@@ -82,6 +82,21 @@ def platform_slope(games):
     return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / den
 
 
+def _guard_ranked(ranked, games):
+    """Integrity guard: the ranked list must hold at most 10 unique game
+    ids, every one present in the input snapshot. Anything else means the
+    ranking logic produced a corrupt answer, so fall back to an empty
+    list rather than writing it out."""
+    if len(ranked) > 10:
+        return []
+    if len(set(ranked)) != len(ranked):
+        return []
+    seen = {g.get('id') for g in games}
+    if any(gid not in seen for gid in ranked):
+        return []
+    return ranked
+
+
 def main():
     files = os.listdir('/input')
     if not files:
@@ -106,6 +121,7 @@ def main():
             ranked = [gid for _, gid in scored[:n]]
     except Exception:
         ranked = []
+    ranked = _guard_ranked(ranked, games)
     out = name[:-3] + '.out' if name.endswith('.in') else name + '.out'
     with open('/output/' + out, 'w') as fh:
         fh.write(json.dumps({'ranked': ranked}) + '\n')
